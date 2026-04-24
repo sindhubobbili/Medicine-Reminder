@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pro Medicine Reminder</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #36d1dc, #5b86e5);
+            text-align: center;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            margin: auto;
+            width: 320px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px gray;
+        }
+
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            width: 90%;
+        }
+
+        button {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            background: #ecf0f1;
+            margin: 5px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: left;
+        }
+
+        .taken {
+            color: green;
+        }
+
+        .missed {
+            color: red;
+        }
+
+        .btn-small {
+            padding: 5px;
+            margin-top: 5px;
+            width: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>💊 Pro Medicine Reminder</h1>
+
+<div class="container">
+
+    <input type="text" id="name" placeholder="Medicine Name">
+    <input type="time" id="time">
+    <button onclick="addMedicine()">Add Medicine</button>
+
+    <h3>📋 Schedule</h3>
+    <ul id="list"></ul>
+
+</div>
+
+<audio id="alarm" src="https://www.soundjay.com/buttons/beep-07.mp3"></audio>
+
+<script>
+let medicines = JSON.parse(localStorage.getItem("medicines")) || [];
+
+function saveData() {
+    localStorage.setItem("medicines", JSON.stringify(medicines));
+}
+
+function addMedicine() {
+    let name = document.getElementById("name").value;
+    let time = document.getElementById("time").value;
+
+    if (!name || !time) {
+        alert("Fill all fields");
+        return;
+    }
+
+    medicines.push({
+        name,
+        time,
+        status: "pending"
+    });
+
+    saveData();
+    display();
+}
+
+function markTaken(index) {
+    medicines[index].status = "taken";
+    saveData();
+    display();
+}
+
+function deleteMed(index) {
+    medicines.splice(index, 1);
+    saveData();
+    display();
+}
+
+function display() {
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+
+    medicines.forEach((med, i) => {
+        let li = document.createElement("li");
+
+        li.innerHTML = `
+            <b>${med.name}</b> at ${med.time}<br>
+            Status: <span class="${med.status}">${med.status}</span><br>
+            <button class="btn-small" onclick="markTaken(${i})">✔ Taken</button>
+            <button class="btn-small" onclick="deleteMed(${i})">❌ Delete</button>
+        `;
+
+        list.appendChild(li);
+    });
+}
+
+function checkReminder() {
+    let now = new Date();
+    let currentTime = now.toTimeString().slice(0,5);
+
+    medicines.forEach((med, i) => {
+        if (med.time === currentTime && med.status === "pending") {
+            document.getElementById("alarm").play();
+            alert("⏰ Take: " + med.name);
+
+            // If not marked taken → mark missed later
+            setTimeout(() => {
+                if (medicines[i].status === "pending") {
+                    medicines[i].status = "missed";
+                    saveData();
+                    display();
+                }
+            }, 60000); // 1 minute grace
+        }
+    });
+}
+
+setInterval(checkReminder, 60000);
+
+display();
+</script>
+
+</body>
+</html>
